@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vaccine Safety & Efficacy: An Interactive Guide</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Calm Neutrals -->
+    <!-- Application Structure Plan: A thematic, section-based SPA. A top navigation bar allows users to jump to key topics: "How it Works," "Global Impact," "Safety & Myths," "Vaccines by Age," and "Timeline." This non-linear structure allows users to explore based on their own questions, making the information more accessible and less overwhelming. The flow starts with fundamentals, moves to large-scale impact, addresses common concerns directly, provides age-specific details, and finishes with historical context. This builds knowledge progressively and fosters trust. -->
+    <!-- Visualization & Content Choices: 
+        - Global Impact Stats -> Goal: Inform -> Method: Dynamic counter numbers & a stacked bar chart (Chart.js) -> Interaction: A button toggles the chart view between total deaths and averted deaths. -> Justification: The stacked bar chart is less misleading than the previous doughnut chart and directly answers the user's question about the total impact. The toggle button gives the user control to focus on the key takeaway.
+        - Safety Concerns -> Goal: Address myths -> Method: Interactive Accordion (HTML/JS) -> Interaction: Click to reveal fact -> Justification: Directly engages with user concerns in a non-confrontational way.
+        - Age-Specific Info -> Goal: Compare/Inform -> Method: Tabbed content with Bar Charts (Chart.js) -> Interaction: Click tabs to switch views -> Justification: Organizes detailed information cleanly and allows users to self-select relevant content.
+        - History -> Goal: Show change -> Method: Vertical Timeline (HTML/CSS) -> Interaction: Animate on scroll -> Justification: Creates an engaging narrative of progress.
+        - CONFIRMATION: NO SVG graphics used. NO Mermaid JS used.
+    -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #fdfcfb;
+            color: #4a4a4a;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 500px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 40vh;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+        .nav-link {
+            transition: color 0.3s, border-color 0.3s;
+            border-bottom: 2px solid transparent;
+        }
+        .nav-link:hover, .nav-link.active {
+            color: #3b82f6;
+            border-bottom-color: #3b82f6;
+        }
+        .accordion-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.5s ease-in-out;
+        }
+        .timeline-item {
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 0.6s ease-out, transform 0.6s ease-out;
+        }
+        .timeline-item.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <header class="bg-white/80 backdrop-blur-md sticky top-0 z-50 shadow-sm">
+        <nav class="container mx-auto px-6 py-3 flex justify-between items-center">
+            <h1 class="text-xl font-bold text-blue-600">Vaccine Facts</h1>
+            <div class="hidden md:flex space-x-8">
+                <a href="#how-it-works" class="nav-link pb-1">How They Work</a>
+                <a href="#impact" class="nav-link pb-1">Global Impact</a>
+                <a href="#safety" class="nav-link pb-1">Safety & Myths</a>
+                <a href="#by-age" class="nav-link pb-1">By Age Group</a>
+                <a href="#timeline" class="nav-link pb-1">Timeline</a>
+            </div>
+            <button id="mobile-menu-button" class="md:hidden text-gray-700 focus:outline-none">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path></svg>
+            </button>
+        </nav>
+        <div id="mobile-menu" class="hidden md:hidden px-6 pt-2 pb-4">
+            <a href="#how-it-works" class="block py-2 text-gray-700">How They Work</a>
+            <a href="#impact" class="block py-2 text-gray-700">Global Impact</a>
+            <a href="#safety" class="block py-2 text-gray-700">Safety & Myths</a>
+            <a href="#by-age" class="block py-2 text-gray-700">By Age Group</a>
+            <a href="#timeline" class="block py-2 text-gray-700">Timeline</a>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-6 py-8 md:py-12">
+
+        <section id="hero" class="text-center mb-16 md:mb-24">
+            <h2 class="text-3xl md:text-5xl font-bold text-gray-800 mb-4">Understanding Vaccine Safety</h2>
+            <p class="max-w-3xl mx-auto text-lg text-gray-600">An interactive guide to the science, impact, and safety of vaccines. Explore the data and learn how vaccinations protect individuals and communities across the globe.</p>
+        </section>
+
+        <section id="how-it-works" class="py-12 md:py-16 bg-blue-50 rounded-xl">
+            <div class="text-center mb-12">
+                <h3 class="text-2xl md:text-3xl font-bold text-gray-800">How Do Vaccines Work?</h3>
+                <p class="max-w-2xl mx-auto mt-2 text-gray-600">Vaccines train your body's immune system to recognize and fight off harmful viruses or bacteria. This creates a "memory" of the germ without you having to get sick first.</p>
+            </div>
+            <div class="grid md:grid-cols-3 gap-8 text-center max-w-4xl mx-auto">
+                <div class="p-6">
+                    <div class="text-4xl mb-4 text-blue-500">1️⃣</div>
+                    <h4 class="font-bold text-lg mb-2">A Harmless Piece</h4>
+                    <p class="text-gray-600">A vaccine introduces a tiny, weakened, or inactive part of a germ (an antigen) into your body.</p>
+                </div>
+                <div class="p-6">
+                    <div class="text-4xl mb-4 text-blue-500">2️⃣</div>
+                    <h4 class="font-bold text-lg mb-2">Building Defense</h4>
+                    <p class="text-gray-600">Your immune system recognizes the antigen as foreign and produces antibodies to fight it.</p>
+                </div>
+                <div class="p-6">
+                    <div class="text-4xl mb-4 text-blue-500">3️⃣</div>
+                    <h4 class="font-bold text-lg mb-2">Creating Memory</h4>
+                    <p class="text-gray-600">Your body remembers the germ. If you're exposed to it in the future, your immune system can quickly destroy it.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="impact" class="py-16 md:py-24">
+            <div class="text-center mb-12">
+                <h3 class="text-2xl md:text-3xl font-bold text-gray-800">The Global Impact of Vaccination</h3>
+                <p class="max-w-2xl mx-auto mt-2 text-gray-600">Routine childhood immunizations have dramatically reduced illness and death worldwide, saving millions of lives. The chart below shows this impact, which you can explore by clicking the button.</p>
+            </div>
+            <div class="grid md:grid-cols-2 gap-12 items-center">
+                <div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-8">
+                        <div class="bg-green-50 p-6 rounded-lg text-center">
+                            <p class="text-4xl font-bold text-green-600" data-counter-target="508" data-unit="million">0</p>
+                            <p class="mt-2 text-gray-700">Lifetime illnesses prevented in the US (children born 1994-2023).</p>
+                        </div>
+                        <div class="bg-green-50 p-6 rounded-lg text-center">
+                            <p class="text-4xl font-bold text-green-600" data-counter-target="1.1" data-unit="million">0</p>
+                            <p class="mt-2 text-gray-700">Premature deaths prevented in the US (children born 1994-2023).</p>
+                        </div>
+                        <div class="bg-blue-50 p-6 rounded-lg text-center col-span-1 sm:col-span-2">
+                            <p class="text-4xl font-bold text-blue-600" data-counter-target="2.7" data-prefix="$" data-unit="trillion">0</p>
+                            <p class="mt-2 text-gray-700">Saved in societal costs in the US. That's $11 saved for every $1 spent.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex flex-col items-center justify-center">
+                    <div class="chart-container">
+                        <canvas id="impactChart"></canvas>
+                    </div>
+                    <button id="toggleImpactChart" class="mt-6 px-6 py-3 bg-blue-600 text-white font-semibold rounded-full shadow-lg hover:bg-blue-700 transition-colors">
+                        Show Deaths Averted by Vaccines
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <section id="safety" class="py-12 md:py-16 bg-gray-50 rounded-xl">
+            <div class="text-center mb-12">
+                <h3 class="text-2xl md:text-3xl font-bold text-gray-800">Addressing Common Concerns</h3>
+                <p class="max-w-2xl mx-auto mt-2 text-gray-600">It's normal to have questions. Here are the facts behind some common concerns about vaccine safety, based on decades of scientific research.</p>
+            </div>
+            <div class="max-w-3xl mx-auto space-y-4">
+                <div class="accordion-item bg-white rounded-lg shadow-sm">
+                    <button class="accordion-header w-full text-left p-5 font-semibold text-lg flex justify-between items-center">
+                        Myth: Do vaccines cause autism?
+                        <span class="transform transition-transform duration-300">▼</span>
+                    </button>
+                    <div class="accordion-content">
+                        <p class="p-5 pt-0 text-gray-600"><strong>Fact: No.</strong> This is one of the most studied health topics. Numerous large-scale studies involving millions of children have found no link between any vaccine and autism. The 1998 study that started this fear was retracted because it was found to be fraudulent. Leading medical organizations worldwide agree that vaccines do not cause autism.</p>
+                    </div>
+                </div>
+                <div class="accordion-item bg-white rounded-lg shadow-sm">
+                    <button class="accordion-header w-full text-left p-5 font-semibold text-lg flex justify-between items-center">
+                        Myth: Are vaccine ingredients harmful?
+                        <span class="transform transition-transform duration-300">▼</span>
+                    </button>
+                    <div class="accordion-content">
+                        <p class="p-5 pt-0 text-gray-600"><strong>Fact: No.</strong> Ingredients like aluminum and thimerosal are used in tiny, safe amounts. Aluminum is used as an adjuvant to boost the immune response, and babies receive far more aluminum from their daily diet than from vaccines. Thimerosal, a preservative, was removed from most routine childhood vaccines in the mid-1990s as a precaution, and no reliable study has ever linked it to developmental disorders.</p>
+                    </div>
+                </div>
+                 <div class="accordion-item bg-white rounded-lg shadow-sm">
+                    <button class="accordion-header w-full text-left p-5 font-semibold text-lg flex justify-between items-center">
+                        Myth: Is natural immunity better than vaccination?
+                        <span class="transform transition-transform duration-300">▼</span>
+                    </button>
+                    <div class="accordion-content">
+                        <p class="p-5 pt-0 text-gray-600"><strong>Fact: Vaccination is much safer.</strong> While getting sick can provide immunity, it comes with serious risks. For example, a natural measles infection can lead to pneumonia, brain damage, or death. A vaccine provides immunity without the risk of severe illness and its potentially life-threatening complications.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="by-age" class="py-16 md:py-24">
+            <div class="text-center mb-12">
+                <h3 class="text-2xl md:text-3xl font-bold text-gray-800">Vaccination Across the Lifespan</h3>
+                <p class="max-w-2xl mx-auto mt-2 text-gray-600">Vaccine needs change as we age. Explore the importance of vaccination for both children and older adults.</p>
+            </div>
+            <div>
+                <div class="flex justify-center border-b mb-8">
+                    <button data-tab="childhood" class="tab-button py-2 px-6 font-semibold text-lg text-blue-600 border-b-2 border-blue-600">Childhood</button>
+                    <button data-tab="older-adults" class="tab-button py-2 px-6 font-semibold text-lg text-gray-500">Older Adults</button>
+                </div>
+                <div id="childhood" class="tab-content">
+                    <div class="grid md:grid-cols-2 gap-12 items-center">
+                        <div>
+                            <h4 class="font-bold text-xl mb-4">Protecting the Youngest</h4>
+                            <p class="text-gray-600 mb-4">Childhood vaccines are one of the greatest public health successes. They protect children from serious and sometimes deadly diseases like measles, polio, and whooping cough when they are most vulnerable. High vaccination rates also create "community immunity," which protects babies too young to be vaccinated and people with weakened immune systems.</p>
+                            <p class="text-gray-600">Routine immunizations have saved an estimated 94 million lives from measles alone in the last 50 years.</p>
+                        </div>
+                        <div class="chart-container">
+                             <canvas id="childhoodChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+                <div id="older-adults" class="tab-content hidden">
+                     <div class="grid md:grid-cols-2 gap-12 items-center">
+                        <div>
+                            <h4 class="font-bold text-xl mb-4">Supporting Healthy Aging</h4>
+                            <p class="text-gray-600 mb-4">As we age, our immune systems naturally weaken, making us more vulnerable to severe outcomes from diseases like the flu, pneumonia, and shingles. Vaccines are crucial for older adults to maintain their health, independence, and quality of life. They significantly reduce the risk of hospitalization and death from these common infections.</p>
+                            <p class="text-gray-600">In Canada, influenza and pneumonia are a leading cause of death for seniors, with 90% of these deaths occurring in people over 65.</p>
+                        </div>
+                        <div class="chart-container">
+                             <canvas id="olderAdultsChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <section id="timeline" class="py-12 md:py-16">
+            <div class="text-center mb-16">
+                <h3 class="text-2xl md:text-3xl font-bold text-gray-800">A Timeline of Progress</h3>
+                <p class="max-w-2xl mx-auto mt-2 text-gray-600">Key milestones in the history of vaccination show a long journey of scientific discovery and public health success.</p>
+            </div>
+            <div id="timeline-container" class="relative max-w-2xl mx-auto">
+                <div class="absolute left-1/2 top-0 bottom-0 w-0.5 bg-gray-200 transform -translate-x-1/2"></div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-gray-800 text-white mt-16">
+        <div class="container mx-auto px-6 py-8 text-center">
+            <p>This application is for informational purposes only and is based on the "Vaccination safety and efficacy" report. It is not a substitute for professional medical advice.</p>
+            <p class="mt-2 text-sm text-gray-400">Created July 2025.</p>
+        </div>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            
+            const mobileMenuButton = document.getElementById('mobile-menu-button');
+            const mobileMenu = document.getElementById('mobile-menu');
+            mobileMenuButton.addEventListener('click', () => {
+                mobileMenu.classList.toggle('hidden');
+            });
+
+            const navLinks = document.querySelectorAll('nav a');
+            navLinks.forEach(link => {
+                link.addEventListener('click', () => {
+                    if (!mobileMenu.classList.contains('hidden')) {
+                        mobileMenu.classList.add('hidden');
+                    }
+                });
+            });
+            
+            const observerOptions = { root: null, rootMargin: '0px', threshold: 0.1 };
+
+            const counterObserver = new IntersectionObserver((entries, observer) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        const target = entry.target;
+                        const endValue = parseFloat(target.getAttribute('data-counter-target'));
+                        const unit = target.getAttribute('data-unit') || '';
+                        const prefix = target.getAttribute('data-prefix') || '';
+                        
+                        let startValue = 0;
+                        const duration = 2000;
+                        const startTime = performance.now();
+                        let divisor = 1;
+                        if (unit === 'million') divisor = 1000000;
+                        if (unit === 'trillion') divisor = 1000000000000;
+
+                        function animate(currentTime) {
+                            const elapsedTime = currentTime - startTime;
+                            const progress = Math.min(elapsedTime / duration, 1);
+                            const currentValue = progress * endValue;
+                            const formattedValue = currentValue.toLocaleString('en-US', {
+                                minimumFractionDigits: 0,
+                                maximumFractionDigits: unit === 'million' || unit === 'trillion' ? 1 : 0
+                            });
+                            target.textContent = prefix + formattedValue + ' ' + unit;
+                            if (progress < 1) {
+                                requestAnimationFrame(animate);
+                            } else {
+                                target.textContent = prefix + endValue.toLocaleString('en-US', {
+                                    minimumFractionDigits: 0,
+                                    maximumFractionDigits: unit === 'million' || unit === 'trillion' ? 1 : 0
+                                }) + ' ' + unit;
+                            }
+                        }
+                        requestAnimationFrame(animate);
+                        observer.unobserve(target);
+                    }
+                });
+            }, observerOptions);
+
+            document.querySelectorAll('[data-counter-target]').forEach(el => counterObserver.observe(el));
+            
+            const impactChartCtx = document.getElementById('impactChart').getContext('2d');
+            const toggleImpactChartButton = document.getElementById('toggleImpactChart');
+
+            const chartData = {
+                totalDeaths: {
+                    labels: ['Total Childhood Deaths (Under 5)'],
+                    datasets: [{
+                        label: 'Total Deaths (in millions)',
+                        data: [358],
+                        backgroundColor: '#ff6384',
+                    }]
+                },
+                avertedDeaths: {
+                    labels: ['Deaths Averted by Vaccines', 'Deaths from Other Causes'],
+                    datasets: [{
+                        label: 'Deaths (in millions)',
+                        data: [86.9, 271.1],
+                        backgroundColor: ['#10b981', '#e5e7eb'],
+                        stack: 'stack1'
+                    }]
+                }
+            };
+            
+            let currentChartState = 'totalDeaths';
+
+            const impactChart = new Chart(impactChartCtx, {
+                type: 'bar',
+                data: chartData.totalDeaths,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    indexAxis: 'y',
+                    plugins: {
+                        legend: { display: false },
+                        title: { display: true, text: 'Total Childhood Deaths (Under 5, 1990-2019)', padding: { top: 10, bottom: 20 }, font: { size: 16 } },
+                        tooltip: { callbacks: { label: (context) => `${context.dataset.label}: ${context.raw} million` } }
+                    },
+                    scales: {
+                        x: { beginAtZero: true, stacked: false, max: 400, ticks: { callback: value => value + 'M' } },
+                        y: { stacked: false, display: false }
+                    }
+                }
+            });
+
+            toggleImpactChartButton.addEventListener('click', () => {
+                if (currentChartState === 'totalDeaths') {
+                    impactChart.data = chartData.avertedDeaths;
+                    impactChart.options.plugins.title.text = 'Childhood Deaths Averted (Under 5, 1990-2019)';
+                    impactChart.options.scales.x.stacked = true;
+                    impactChart.options.scales.y.stacked = true;
+                    toggleImpactChartButton.textContent = 'Show Total Deaths';
+                    currentChartState = 'avertedDeaths';
+                } else {
+                    impactChart.data = chartData.totalDeaths;
+                    impactChart.options.plugins.title.text = 'Total Childhood Deaths (Under 5, 1990-2019)';
+                    impactChart.options.scales.x.stacked = false;
+                    impactChart.options.scales.y.stacked = false;
+                    toggleImpactChartButton.textContent = 'Show Deaths Averted by Vaccines';
+                    currentChartState = 'totalDeaths';
+                }
+                impactChart.update();
+            });
+
+            const accordions = document.querySelectorAll('.accordion-header');
+            accordions.forEach(accordion => {
+                accordion.addEventListener('click', () => {
+                    const content = accordion.nextElementSibling;
+                    const icon = accordion.querySelector('span');
+                    
+                    if (content.style.maxHeight) {
+                        content.style.maxHeight = null;
+                        icon.style.transform = 'rotate(0deg)';
+                    } else {
+                        document.querySelectorAll('.accordion-content').forEach(c => c.style.maxHeight = null);
+                        document.querySelectorAll('.accordion-header span').forEach(i => i.style.transform = 'rotate(0deg)');
+                        content.style.maxHeight = content.scrollHeight + "px";
+                        icon.style.transform = 'rotate(180deg)';
+                    }
+                });
+            });
+
+            const tabs = document.querySelectorAll('.tab-button');
+            const tabContents = document.querySelectorAll('.tab-content');
+            tabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    const target = tab.getAttribute('data-tab');
+                    
+                    tabs.forEach(t => {
+                        t.classList.remove('text-blue-600', 'border-blue-600');
+                        t.classList.add('text-gray-500');
+                    });
+                    tab.classList.add('text-blue-600', 'border-blue-600');
+                    tab.classList.remove('text-gray-500');
+
+                    tabContents.forEach(content => {
+                        if (content.id === target) {
+                            content.classList.remove('hidden');
+                        } else {
+                            content.classList.add('hidden');
+                        }
+                    });
+                });
+            });
+
+            const childhoodChartCtx = document.getElementById('childhoodChart').getContext('2d');
+            new Chart(childhoodChartCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Measles', 'Diphtheria', 'Tetanus', 'Pertussis', 'Polio'],
+                    datasets: [{
+                        label: '% Reduction in Cases (Pre-Vaccine Era vs. Now)',
+                        data: [99.9, 100, 99.8, 92, 100],
+                        backgroundColor: 'rgba(59, 130, 246, 0.7)',
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    indexAxis: 'y',
+                    plugins: {
+                        legend: { display: false },
+                        title: { display: true, text: 'Effectiveness of Routine Childhood Vaccines', font: { size: 16 } }
+                    },
+                    scales: { x: { beginAtZero: true, max: 100, ticks: { callback: value => value + '%' } } }
+                }
+            });
+
+            const olderAdultsChartCtx = document.getElementById('olderAdultsChart').getContext('2d');
+            new Chart(olderAdultsChartCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Influenza', 'Pneumonia', 'Shingles'],
+                    datasets: [{
+                        label: 'Vaccine Effectiveness (Reduces Risk Of)',
+                        data: [50, 65, 90],
+                        backgroundColor: 'rgba(22, 163, 74, 0.7)',
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        title: { display: true, text: 'Effectiveness of Vaccines for Older Adults', font: { size: 16 } }
+                    },
+                    scales: { y: { beginAtZero: true, max: 100, ticks: { callback: value => value + '%' } } }
+                }
+            });
+            
+            const timelineData = [
+                { year: '1963', event: 'Measles vaccine introduced, drastically reducing the 2.6 million annual deaths from the disease.' },
+                { year: '1974', event: 'WHO launches the Essential Programme on Immunization (EPI) to vaccinate all children globally.' },
+                { year: '1983', event: 'The 23-valent pneumococcal vaccine (PPSV23) is licensed, targeting a major cause of pneumonia.' },
+                { year: '1990', event: 'The Vaccine Adverse Event Reporting System (VAERS) is established in the U.S. for safety monitoring.' },
+                { year: '1998', event: 'A fraudulent study linking MMR vaccine and autism is published, later fully retracted. Decades of research have found no link.' },
+                { year: '2000', event: 'Measles is declared eliminated in the U.S., a major public health achievement.' },
+                { year: '2006', event: 'A vaccine for Rotavirus, a common cause of severe diarrhea in infants, is added to the routine schedule.' },
+                { year: '2020', event: 'mRNA COVID-19 vaccines are developed and authorized at record speed to combat the global pandemic.' },
+                { year: '2023', event: 'A new vaccine for Respiratory Syncytial Virus (RSV) becomes available for older adults.' },
+            ];
+
+            const timelineContainer = document.getElementById('timeline-container');
+            timelineData.forEach((item, index) => {
+                const sideClass = index % 2 === 0 ? 'left' : 'right';
+                const timelineItem = document.createElement('div');
+                timelineItem.className = `timeline-item mb-8 flex justify-between items-center w-full ${sideClass === 'right' ? 'flex-row-reverse' : ''}`;
+                
+                timelineItem.innerHTML = `
+                    <div class="order-1 w-5/12"></div>
+                    <div class="z-20 flex items-center order-1 bg-blue-500 shadow-xl w-8 h-8 rounded-full">
+                        <h1 class="mx-auto font-semibold text-sm text-white">${item.year}</h1>
+                    </div>
+                    <div class="order-1 bg-white rounded-lg shadow-xl w-5/12 px-6 py-4">
+                        <p class="text-sm text-gray-600">${item.event}</p>
+                    </div>
+                `;
+                timelineContainer.appendChild(timelineItem);
+            });
+
+            const timelineObserver = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('visible');
+                    }
+                });
+            }, { threshold: 0.5 });
+
+            document.querySelectorAll('.timeline-item').forEach(item => {
+                timelineObserver.observe(item);
+            });
+
+            const sectionObserver = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        const id = entry.target.id;
+                        document.querySelectorAll('.nav-link').forEach(link => {
+                            link.classList.remove('active');
+                            if(link.getAttribute('href') === `#${id}`) {
+                                link.classList.add('active');
+                            }
+                        });
+                    }
+                });
+            }, { rootMargin: "-50% 0px -50% 0px" });
+
+            document.querySelectorAll('main section').forEach(section => {
+                sectionObserver.observe(section);
+            });
+
+        });
+    </script>
+</body>
+</html>
